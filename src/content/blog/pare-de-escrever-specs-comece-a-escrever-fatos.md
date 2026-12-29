@@ -5,8 +5,6 @@ date: 2026-06-05
 tags: ["ia", "engenharia-agentiva", "testes", "arquitetura", "produtividade"]
 ---
 
-# Pare de Escrever Specs. Comece a Escrever Fatos.
-
 Em março de 2026, "Spec-Driven Development" atingiu pico 100 no Google Trends. Em maio, tinha caído para 52. Dois meses. Esse é o ciclo de vida de uma metodologia que chegou como salvação e começa a mostrar suas rachaduras.
 
 O argumento de Jarosław Wasowski, que viralizou no Medium com quase 900 aplausos, é direto: um teste executável que ele escreveu em junho de 2025 passou no CI sem uma única modificação através do Sonnet 3.5, Sonnet 3.7, Sonnet 4 e Opus 4.5+. A spec de 1.500 palavras descrevendo o mesmo endpoint precisou de quatro reinterpretações.

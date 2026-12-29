@@ -9,12 +9,14 @@ const { isDark, toggle } = useTheme()
   <header>
     <div class="container header-inner">
       <RouterLink to="/" class="brand">{dn.}</RouterLink>
-      <nav class="nav">
+      <nav class="nav" aria-label="Navegação principal">
+        <RouterLink to="/#projetos" class="nav-link">projetos</RouterLink>
+        <RouterLink to="/#trajetoria" class="nav-link">trajetória</RouterLink>
         <RouterLink to="/blog" class="nav-link">blog</RouterLink>
       </nav>
       <button
         class="theme-toggle"
-        :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+        :aria-label="isDark ? 'Alternar para modo claro' : 'Alternar para modo escuro'"
         @click="toggle"
       >
         <svg
@@ -59,7 +61,7 @@ header {
 .header-inner {
   display: flex;
   align-items: center;
-  gap: 2rem;
+  gap: 1.5rem;
   padding-top: 0.6rem;
   padding-bottom: 0.6rem;
 }
@@ -70,6 +72,7 @@ header {
   color: var(--link);
   text-decoration: none;
   letter-spacing: -0.5px;
+  flex-shrink: 0;
 }
 
 .nav {
@@ -83,7 +86,7 @@ header {
   font-family: var(--font-mono);
   font-size: 0.9rem;
   color: var(--fg);
-  opacity: 0.7;
+  opacity: 0.75;
   text-decoration: none;
   transition:
     opacity var(--transition),
@@ -91,7 +94,7 @@ header {
 }
 
 .nav-link:hover,
-.nav-link.router-link-active {
+.nav-link.router-link-exact-active {
   color: var(--link);
   opacity: 1;
   text-decoration: none;
@@ -118,5 +121,19 @@ header {
 .theme-toggle:hover {
   border-color: var(--link);
   color: var(--link);
+}
+
+@media (max-width: 480px) {
+  .header-inner {
+    gap: 0.85rem;
+  }
+
+  .nav {
+    gap: 0.85rem;
+  }
+
+  .nav-link {
+    font-size: 0.82rem;
+  }
 }
 </style>

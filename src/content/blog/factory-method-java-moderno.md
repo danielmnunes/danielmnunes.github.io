@@ -5,8 +5,6 @@ date: 2026-05-23
 tags: ["java", "design-patterns", "java21", "java25", "sealed-classes", "records"]
 ---
 
-# Factory Method em Java Moderno: do Java 17 ao 25
-
 Você já se pegou escrevendo um `if/else` gigante dentro de um método de criação de objetos? Algo como: "se for esse tipo, cria esse objeto; se for aquele, cria aquele outro"? Esse é exatamente o problema que o padrão Factory Method resolve, e nos últimos anos o Java ganhou ferramentas que tornam essa solução ainda mais expressiva.
 
 Neste post, você vai aprender o padrão Factory Method do zero e ver como aplicá-lo usando as features mais modernas do Java, de sealed classes e records (Java 17+) até pattern matching for switch e primitive patterns (Java 21/25).

@@ -61,8 +61,10 @@ function createRenderer(highlighter: HighlighterCore): MarkdownIt {
   })
 }
 
+const LEADING_H1_RE = /^\s*#\s+[^\r\n]+\r?\n+/
+
 export async function renderMarkdown(body: string): Promise<string> {
   const highlighter = await getHighlighter()
   const md = createRenderer(highlighter)
-  return md.render(body)
+  return md.render(body.replace(LEADING_H1_RE, ''))
 }

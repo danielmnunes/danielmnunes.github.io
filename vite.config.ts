@@ -1,36 +1,317 @@
-import { copyFileSync, existsSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath, URL } from 'node:url'
 
 import { defineConfig, type PluginOption } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
+import MarkdownIt from 'markdown-it'
 
-function spa404Fallback(): PluginOption {
+const SITE_URL = 'https://danielmnunes.github.io'
+const SITE_NAME = 'Daniel Magalhães Nunes'
+const BLOG_TITLE = `Blog — ${SITE_NAME}`
+const BLOG_DESCRIPTION =
+  'Artigos e notas técnicas sobre engenharia de software backend, Java moderno, Go, sistemas distribuídos e Engenharia AI-Native.'
+
+const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/
+const LOCALE_VARIANT_RE = /\.(pt|en)$/
+const LEADING_H1_RE = /^\s*#\s+[^\r\n]+\r?\n+/
+
+interface StaticPost {
+  slug: string
+  title: string
+  date: string
+  description: string
+  tags: string[]
+  body: string
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+}
+
+function escapeXml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;')
+}
+
+function stripQuotes(value: string): string {
+  const trimmed = value.trim()
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1)
+  }
+  return trimmed
+}
+
+function parseFrontmatterSimple(raw: string): {
+  title?: string
+  date?: string
+  description?: string
+  tags?: string[]
+  body: string
+} {
+  const match = raw.match(FRONTMATTER_RE)
+  if (!match) return { body: raw }
+
+  const header = match[1] ?? ''
+  const body = match[2] ?? ''
+  const data: { title?: string; date?: string; description?: string; tags?: string[] } = {}
+
+  for (const line of header.split(/\r?\n/)) {
+    const fieldMatch = line.match(/^([\w-]+):\s*(.*)$/)
+    if (!fieldMatch) continue
+    const key = fieldMatch[1]
+    const value = (fieldMatch[2] ?? '').trim()
+    if (!key) continue
+
+    if (key === 'tags' && value.startsWith('[') && value.endsWith(']')) {
+      const inner = value.slice(1, -1).trim()
+      data.tags = inner ? inner.split(',').map((item) => stripQuotes(item)) : []
+    } else if (key === 'title' || key === 'date' || key === 'description') {
+      data[key] = stripQuotes(value)
+    }
+  }
+
+  return { ...data, body }
+}
+
+function loadStaticPosts(blogDir: string): StaticPost[] {
+  if (!existsSync(blogDir)) return []
+
+  return readdirSync(blogDir)
+    .filter((file) => file.endsWith('.md'))
+    .map((file): StaticPost | null => {
+      const slug = file.slice(0, -3)
+      if (!slug || LOCALE_VARIANT_RE.test(slug)) return null
+      const raw = readFileSync(resolve(blogDir, file), 'utf-8')
+      const parsed = parseFrontmatterSimple(raw)
+      if (!parsed.title || !parsed.date) return null
+
+      return {
+        slug,
+        title: parsed.title,
+        date: parsed.date,
+        description: parsed.description ?? '',
+        tags: parsed.tags ?? [],
+        body: parsed.body.replace(LEADING_H1_RE, ''),
+      }
+    })
+    .filter((post): post is StaticPost => post !== null)
+    .sort((a, b) => (a.date < b.date ? 1 : -1))
+}
+
+function replaceTag(html: string, pattern: RegExp, replacement: string): string {
+  return pattern.test(html) ? html.replace(pattern, replacement) : html
+}
+
+function injectPageMeta(
+  template: string,
+  meta: {
+    title: string
+    description: string
+    canonical: string
+    ogType: 'website' | 'article'
+    publishedTime?: string
+    bodyHtml: string
+  },
+): string {
+  const safeTitle = escapeHtml(meta.title)
+  const safeDesc = escapeHtml(meta.description)
+  const safeUrl = escapeHtml(meta.canonical)
+
+  let out = template
+  out = replaceTag(out, /<title>[\s\S]*?<\/title>/i, `<title>${safeTitle}</title>`)
+  out = replaceTag(
+    out,
+    /<meta\s+name="description"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="description" content="${safeDesc}">`,
+  )
+  out = replaceTag(
+    out,
+    /<link\s+rel="canonical"\s+href="[^"]*"\s*\/?>/i,
+    `<link rel="canonical" href="${safeUrl}">`,
+  )
+  out = replaceTag(
+    out,
+    /<meta\s+property="og:title"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:title" content="${safeTitle}">`,
+  )
+  out = replaceTag(
+    out,
+    /<meta\s+property="og:description"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:description" content="${safeDesc}">`,
+  )
+  out = replaceTag(
+    out,
+    /<meta\s+property="og:type"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:type" content="${meta.ogType}">`,
+  )
+  out = replaceTag(
+    out,
+    /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
+    `<meta property="og:url" content="${safeUrl}">`,
+  )
+
+  if (meta.publishedTime) {
+    out = out.replace(
+      '</head>',
+      `    <meta property="article:published_time" content="${escapeHtml(meta.publishedTime)}">\n  </head>`,
+    )
+  }
+
+  out = replaceTag(
+    out,
+    /<div\s+id="app"><\/div>/i,
+    `<div id="app">${meta.bodyHtml}</div>`,
+  )
+
+  return out
+}
+
+function toRfc822(dateIso: string): string {
+  const parsed = new Date(`${dateIso}T00:00:00Z`)
+  return Number.isNaN(parsed.getTime()) ? new Date().toUTCString() : parsed.toUTCString()
+}
+
+function staticSeoAndRoutes(): PluginOption {
   return {
-    name: 'spa-404-fallback',
+    name: 'static-seo-and-routes',
     apply: 'build',
     closeBundle() {
       const dist = resolve(__dirname, 'dist')
-      const index = resolve(dist, 'index.html')
-      if (existsSync(index)) {
-        copyFileSync(index, resolve(dist, '404.html'))
+      const indexPath = resolve(dist, 'index.html')
+      if (!existsSync(indexPath)) return
+
+      const template = readFileSync(indexPath, 'utf-8')
+      const posts = loadStaticPosts(resolve(__dirname, 'src/content/blog'))
+      const md = new MarkdownIt({ html: false, linkify: true, typographer: true })
+
+      // Fallback SPA 404.html for unknown routes
+      copyFileSync(indexPath, resolve(dist, '404.html'))
+
+      // Static /blog/index.html (HTTP 200)
+      const blogDir = resolve(dist, 'blog')
+      mkdirSync(blogDir, { recursive: true })
+      const listHtml = posts
+        .map(
+          (post) =>
+            `<li><article><h2><a href="/blog/${escapeHtml(post.slug)}">${escapeHtml(post.title)}</a></h2><time datetime="${escapeHtml(post.date)}">${escapeHtml(post.date)}</time>${post.description ? `<p>${escapeHtml(post.description)}</p>` : ''}</article></li>`,
+        )
+        .join('\n')
+      const blogBody = `<main><section><h1>Blog</h1><p>${escapeHtml(BLOG_DESCRIPTION)}</p><ul>${listHtml}</ul></section></main>`
+      writeFileSync(
+        resolve(blogDir, 'index.html'),
+        injectPageMeta(template, {
+          title: BLOG_TITLE,
+          description: BLOG_DESCRIPTION,
+          canonical: `${SITE_URL}/blog`,
+          ogType: 'website',
+          bodyHtml: blogBody,
+        }),
+        'utf-8',
+      )
+
+      // Static /blog/<slug>/index.html (HTTP 200)
+      for (const post of posts) {
+        const postDir = resolve(blogDir, post.slug)
+        mkdirSync(postDir, { recursive: true })
+        const rendered = md.render(post.body)
+        const postBody = `<main><article><header><h1>${escapeHtml(post.title)}</h1><time datetime="${escapeHtml(post.date)}">${escapeHtml(post.date)}</time></header>${rendered}</article></main>`
+        const description = post.description || `${post.title} — artigo de ${SITE_NAME}.`
+        writeFileSync(
+          resolve(postDir, 'index.html'),
+          injectPageMeta(template, {
+            title: `${post.title} — ${SITE_NAME}`,
+            description,
+            canonical: `${SITE_URL}/blog/${post.slug}`,
+            ogType: 'article',
+            publishedTime: post.date,
+            bodyHtml: postBody,
+          }),
+          'utf-8',
+        )
       }
+
+      // sitemap.xml
+      const latestDate = posts[0]?.date ?? new Date().toISOString().slice(0, 10)
+      const urlEntries = [
+        { loc: `${SITE_URL}/`, lastmod: latestDate },
+        { loc: `${SITE_URL}/blog`, lastmod: latestDate },
+        ...posts.map((post) => ({
+          loc: `${SITE_URL}/blog/${post.slug}`,
+          lastmod: post.date,
+        })),
+      ]
+      const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urlEntries
+  .map(
+    (entry) =>
+      `  <url>\n    <loc>${escapeXml(entry.loc)}</loc>\n    <lastmod>${escapeXml(entry.lastmod)}</lastmod>\n  </url>`,
+  )
+  .join('\n')}
+</urlset>
+`
+      writeFileSync(resolve(dist, 'sitemap.xml'), sitemapXml, 'utf-8')
+
+      // robots.txt
+      const robotsTxt = `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`
+      writeFileSync(resolve(dist, 'robots.txt'), robotsTxt, 'utf-8')
+
+      // rss.xml (RSS 2.0)
+      const rssItems = posts
+        .map((post) => {
+          const link = `${SITE_URL}/blog/${post.slug}`
+          const categories = post.tags
+            .map((tag) => `      <category>${escapeXml(tag)}</category>`)
+            .join('\n')
+          return `    <item>
+      <title>${escapeXml(post.title)}</title>
+      <link>${escapeXml(link)}</link>
+      <guid isPermaLink="true">${escapeXml(link)}</guid>
+      <pubDate>${escapeXml(toRfc822(post.date))}</pubDate>
+      <description>${escapeXml(post.description)}</description>${categories ? `\n${categories}` : ''}
+    </item>`
+        })
+        .join('\n')
+
+      const rssXml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>${escapeXml(BLOG_TITLE)}</title>
+    <link>${escapeXml(`${SITE_URL}/blog`)}</link>
+    <description>${escapeXml(BLOG_DESCRIPTION)}</description>
+    <language>pt-BR</language>
+    <lastBuildDate>${escapeXml(toRfc822(latestDate))}</lastBuildDate>
+    <atom:link href="${escapeXml(`${SITE_URL}/rss.xml`)}" rel="self" type="application/rss+xml" />
+${rssItems}
+  </channel>
+</rss>
+`
+      writeFileSync(resolve(dist, 'rss.xml'), rssXml, 'utf-8')
     },
   }
 }
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [
-    vue(),
-    vueDevTools(),
-    spa404Fallback(),
-  ],
+  plugins: [vue(), vueDevTools(), staticSeoAndRoutes()],
   base: '/',
   resolve: {
     alias: {
-      '@': fileURLToPath(new URL('./src', import.meta.url))
+      '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
 })

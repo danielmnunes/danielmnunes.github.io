@@ -5,8 +5,6 @@ date: 2026-06-05
 tags: ["go", "mcp", "ai-agents", "llm", "tutorial"]
 ---
 
-# Introdução ao MCP em Go: construindo seu primeiro servidor
-
 Agentes de IA precisam de contexto. Precisam consultar APIs, ler arquivos, executar buscas, chamar bancos de dados. O problema é que cada integração era feita de forma ad hoc: um plugin para cá, um wrapper para lá, sem padronização alguma.
 
 O **Model Context Protocol (MCP)** surgiu para resolver isso. É um protocolo aberto, criado pela Anthropic, que define como aplicações de IA se comunicam com servidores que expõem capacidades externas. Pense nele como uma "porta USB" para agentes: qualquer ferramenta que implemente o protocolo funciona com qualquer cliente compatível.

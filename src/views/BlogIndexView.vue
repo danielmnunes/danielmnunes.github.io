@@ -26,14 +26,16 @@ const items = computed(() =>
 
       <ul v-else class="post-list">
         <li v-for="post in items" :key="post.slug" class="post-card">
-          <RouterLink :to="`/blog/${post.slug}`" class="post-link">
-            <h2>{{ post.title }}</h2>
-            <time :datetime="post.date">{{ post.formattedDate }}</time>
-            <p v-if="post.description" class="description">{{ post.description }}</p>
-            <ul v-if="post.tags.length" class="tags" aria-label="Tags">
-              <li v-for="tag in post.tags" :key="tag" class="tag">#{{ tag }}</li>
-            </ul>
-          </RouterLink>
+          <h2>
+            <RouterLink :to="`/blog/${post.slug}`" class="post-title-link">
+              {{ post.title }}
+            </RouterLink>
+          </h2>
+          <time :datetime="post.date">{{ post.formattedDate }}</time>
+          <p v-if="post.description" class="description">{{ post.description }}</p>
+          <ul v-if="post.tags.length" class="tags" aria-label="Tags">
+            <li v-for="tag in post.tags" :key="tag" class="tag">#{{ tag }}</li>
+          </ul>
         </li>
       </ul>
     </div>
@@ -74,6 +76,8 @@ h1 {
 }
 
 .post-card {
+  position: relative;
+  padding: 1.25rem 1.5rem;
   border: 1px solid var(--alt-bg);
   border-radius: 8px;
   transition:
@@ -86,23 +90,29 @@ h1 {
   background-color: var(--alt-bg);
 }
 
-.post-link {
-  display: block;
-  padding: 1.25rem 1.5rem;
-  color: inherit;
-  text-decoration: none;
-}
-
-.post-link:hover {
-  text-decoration: none;
-}
-
 .post-card h2 {
   font-size: 1.35rem;
   font-weight: 700;
   color: var(--alt-fg);
   margin-bottom: 0.35rem;
   letter-spacing: -0.3px;
+}
+
+.post-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.post-title-link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 8px;
+}
+
+.post-title-link:hover {
+  color: var(--link);
+  text-decoration: none;
 }
 
 .post-card time {

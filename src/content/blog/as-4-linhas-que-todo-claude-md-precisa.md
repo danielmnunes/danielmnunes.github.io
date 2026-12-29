@@ -5,8 +5,6 @@ date: 2026-03-15
 tags: ["claude-code", "ia", "produtividade", "engenharia-agentiva"]
 ---
 
-# As 4 Linhas que Todo CLAUDE.md Precisa
-
 Em janeiro de 2026, Andrej Karpathy publicou uma observação sobre como agentes de IA falham. Não por falta de capacidade técnica, mas por três comportamentos específicos que sabotam qualquer sessão:
 
 1. Assumir silenciosamente e seguir em frente sem verificar

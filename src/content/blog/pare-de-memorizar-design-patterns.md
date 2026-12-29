@@ -5,8 +5,6 @@ date: 2026-04-08
 tags: ["design-patterns", "java", "arquitetura", "boas-praticas"]
 ---
 
-# Pare de Memorizar Design Patterns: Use Esta Árvore de Decisão
-
 Você já tentou estudar os 23 padrões do GoF de uma vez? Singleton, Factory, Builder, Adapter, Decorator, Observer, Strategy... a lista não termina. E no dia seguinte, na frente de um problema real, a pergunta continua a mesma: "qual padrão eu uso aqui?"
 
 O problema não é falta de memória. É que decorar padrões sem entender o diagnóstico que os precede não funciona. Padrões são soluções para problemas específicos. Se você aprende a identificar o problema, o padrão emerge naturalmente.

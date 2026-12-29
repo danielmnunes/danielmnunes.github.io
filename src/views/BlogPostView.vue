@@ -7,7 +7,7 @@ import { renderMarkdown } from '@/utils/markdown'
 
 const props = defineProps<{ slug: string }>()
 
-const SITE_NAME = 'Daniel Nunes'
+const SITE_NAME = 'Daniel Magalhães Nunes'
 
 const { getPost, getAdjacentPosts } = usePosts()
 

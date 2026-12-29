@@ -1,15 +1,13 @@
 ---
-title: "12 Padrões que Engenheiros Agenticos Usam com o Claude Code"
+title: "12 Padrões que Engenheiros Agênticos Usam com o Claude Code"
 description: "A diferença entre usar o Claude Code como um autocomplete avançado e usá-lo como um engenheiro autônomo está nesses 12 padrões. Do gerenciamento de contexto à paralelização de sessões."
 date: 2026-02-05
 tags: ["claude-code", "ia", "engenharia-agentiva", "produtividade", "boas-praticas"]
 ---
 
-# 12 Padrões que Engenheiros Agenticos Usam com o Claude Code
-
 Existe uma diferença fundamental entre usar o Claude Code como um autocomplete sofisticado e usá-lo como um engenheiro autônomo. A primeira abordagem produz ganhos incrementais de produtividade. A segunda muda a natureza do trabalho.
 
-Engenharia agentica é o termo que surgiu em 2025 para descrever o modo de trabalho onde você define o que quer construir, e o agente descobre como construir. Você descreve objetivos, revisa resultados, e redireciona quando necessário. O agente explora, planeja e implementa.
+Engenharia agêntica é o termo que surgiu em 2025 para descrever o modo de trabalho onde você define o que quer construir, e o agente descobre como construir. Você descreve objetivos, revisa resultados, e redireciona quando necessário. O agente explora, planeja e implementa.
 
 Esta mudança tem uma curva de aprendizado. Não nos modelos, mas nos padrões de trabalho. O que funciona num chatbot não funciona num agente.
 

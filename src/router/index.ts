@@ -1,8 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '@/views/HomeView.vue'
 
-const DEFAULT_TITLE = 'Daniel Nunes — Software Engineer · AI-Native'
-const SITE_NAME = 'Daniel Nunes'
+const DEFAULT_TITLE = 'Daniel Magalhães Nunes — Engenheiro de Software · Backend & AI-Native'
+const SITE_NAME = 'Daniel Magalhães Nunes'
 
 export const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -27,7 +27,12 @@ export const router = createRouter({
       meta: { title: `Página não encontrada — ${SITE_NAME}` },
     },
   ],
-  scrollBehavior: () => ({ top: 0 }),
+  scrollBehavior(to) {
+    if (to.hash) {
+      return { el: to.hash, behavior: 'smooth' }
+    }
+    return { top: 0 }
+  },
 })
 
 router.afterEach((to) => {
