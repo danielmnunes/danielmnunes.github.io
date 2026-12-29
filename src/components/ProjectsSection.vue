@@ -29,11 +29,25 @@ const projects: ProjectItem[] = [
     url: 'https://github.com/danielmnunes/scrumpoker',
   },
   {
+    name: 'online-tools',
+    description:
+      'Ferramentas para desenvolvedores que rodam 100% no navegador (hashing, encoding, cifras e compressão), sem enviar dados a servidores.',
+    tags: ['Astro', 'Svelte', 'Cloudflare Workers'],
+    url: 'https://github.com/danielmnunes/online-tools',
+  },
+  {
     name: 'json2toon',
     description:
       'CLI em Go com testes automatizados para converter payloads JSON no formato TOON, reduzindo consumo de tokens em LLMs.',
     tags: ['Go', 'CLI', 'LLMs'],
     url: 'https://github.com/danielmnunes/json2toon',
+  },
+  {
+    name: 'bitcoin-wallet-java',
+    description:
+      'Carteira HD de Bitcoin para Testnet via CLI com seed BIP39 e endereços SegWit P2WPKH.',
+    tags: ['Java 25', 'bitcoinj', 'Gradle'],
+    url: 'https://github.com/danielmnunes/bitcoin-wallet-java',
   },
 ]
 </script>

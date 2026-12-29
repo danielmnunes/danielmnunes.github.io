@@ -38,7 +38,7 @@ function escapeHtml(value: string): string {
 }
 
 function createRenderer(highlighter: HighlighterCore): MarkdownIt {
-  return new MarkdownIt({
+  const md = new MarkdownIt({
     html: false,
     linkify: true,
     typographer: true,
@@ -59,6 +59,8 @@ function createRenderer(highlighter: HighlighterCore): MarkdownIt {
       })
     },
   })
+  md.linkify.set({ fuzzyLink: false })
+  return md
 }
 
 const LEADING_H1_RE = /^\s*#\s+[^\r\n]+\r?\n+/

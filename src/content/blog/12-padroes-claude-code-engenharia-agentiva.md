@@ -168,7 +168,7 @@ antes de fazer o merge.
 
 ---
 
-## Padrão 8: Configure o CLAUDE.md como código
+## Padrão 8: Configure o `CLAUDE.md` como código
 
 O `CLAUDE.md` não é documentação. É configuração. Trate-o como tal.
 
@@ -288,7 +288,7 @@ Cada etapa tem contexto apropriado. A exploração não contamina a implementaç
 
 **Corrigir repetidamente.** Corrigir o mesmo problema mais de duas vezes é sinal de contexto contaminado. Pare, `/clear`, recomece com um prompt melhor.
 
-**CLAUDE.md longo demais.** Regras importantes se perdem. Pode impiedosamente: se o Claude já faz algo sem a instrução, delete-a.
+**`CLAUDE.md` longo demais.** Regras importantes se perdem. Pode impiedosamente: se o Claude já faz algo sem a instrução, delete-a.
 
 **Exploração infinita.** Pedir ao Claude para "investigar" sem escopo resulta em centenas de arquivos lidos e contexto esgotado. Escope as investigações ou use subagentes.
 

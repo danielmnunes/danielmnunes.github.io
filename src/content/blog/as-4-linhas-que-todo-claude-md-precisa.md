@@ -17,7 +17,7 @@ Neste post, você vai entender por que essas linhas funcionam, o que cada uma re
 
 ---
 
-## O que é o CLAUDE.md
+## O que é o `CLAUDE.md`
 
 O `CLAUDE.md` é um arquivo que o Claude Code lê automaticamente no início de toda sessão. Ele funciona como um prompt de sistema persistente, disponível em todas as conversas, sem precisar repetir nada.
 
@@ -74,9 +74,9 @@ Esta linha é a que mais aumenta a qualidade do output. Em vez de o agente assum
 
 ---
 
-## Como estruturar o restante do CLAUDE.md
+## Como estruturar o restante do `CLAUDE.md`
 
-As 4 linhas são o núcleo comportamental, mas um CLAUDE.md completo tem mais contexto. A estrutura que funciona na prática:
+As 4 linhas são o núcleo comportamental, mas um `CLAUDE.md` completo tem mais contexto. A estrutura que funciona na prática:
 
 ```markdown
 # [NOME DO PROJETO]
@@ -134,7 +134,7 @@ Próximo passo: completar o fluxo de checkout e testar end-to-end
 
 ---
 
-## O que não colocar no CLAUDE.md
+## O que não colocar no `CLAUDE.md`
 
 Tão importante quanto o que incluir é o que deixar fora.
 
@@ -168,7 +168,7 @@ Para regras que você quer que nunca sejam violadas, use `NUNCA [ação] sem [co
 
 ## Armadilhas comuns
 
-**CLAUDE.md muito longo.** Se o arquivo tem 500 linhas, as regras importantes se perdem no meio. Seja implacável na poda. Se o Claude já faz algo corretamente sem a instrução, delete-a.
+**`CLAUDE.md` muito longo.** Se o arquivo tem 500 linhas, as regras importantes se perdem no meio. Seja implacável na poda. Se o Claude já faz algo corretamente sem a instrução, delete-a.
 
 **Regras sem razão.** "NUNCA use `--legacy-peer-deps`" deixa o agente travado quando há um conflito de dependência real. Complete com a direção: "NUNCA use `--legacy-peer-deps`; resolva conflitos atualizando o pacote para uma versão compatível."
 

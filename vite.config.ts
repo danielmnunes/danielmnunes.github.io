@@ -197,6 +197,7 @@ function staticSeoAndRoutes(): PluginOption {
       const template = readFileSync(indexPath, 'utf-8')
       const posts = loadStaticPosts(resolve(__dirname, 'src/content/blog'))
       const md = new MarkdownIt({ html: false, linkify: true, typographer: true })
+      md.linkify.set({ fuzzyLink: false })
 
       // Fallback SPA 404.html for unknown routes
       copyFileSync(indexPath, resolve(dist, '404.html'))

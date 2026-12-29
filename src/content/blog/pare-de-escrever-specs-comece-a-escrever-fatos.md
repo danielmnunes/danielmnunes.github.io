@@ -50,7 +50,7 @@ Isso não é uma crítica ao SDD. É uma observação sobre o que persiste.
 
 O debate SDD vs. iteração está enquadrado errado. A distinção útil não é entre escrever specs ou não escrever specs. É entre artefatos declarativos e artefatos executáveis.
 
-**Artefatos declarativos** descrevem a intenção em linguagem natural. Specs, PRDs, CLAUDE.md, design docs. São excelentes para comunicar contexto e intenção. Envelhecem quando os modelos mudam ou quando os requisitos evoluem.
+**Artefatos declarativos** descrevem a intenção em linguagem natural. Specs, PRDs, `CLAUDE.md`, design docs. São excelentes para comunicar contexto e intenção. Envelhecem quando os modelos mudam ou quando os requisitos evoluem.
 
 **Artefatos executáveis** verificam comportamento de forma determinística. Testes unitários, testes de integração, contratos de API, schemas de banco. Não têm ambiguidade. Passam ou falham. Sobrevivem a mudanças de modelo porque não dependem de interpretação.
 
@@ -149,7 +149,7 @@ Se você usa Claude Code ou qualquer agente de IA, algumas mudanças práticas e
 
 **Antes de uma feature, escreva os testes de aceitação.** Não a spec. Os testes. Eles forçam a mesma clareza de intenção que uma spec, mas produzem algo que você pode dar ao agente como critério de verificação.
 
-**Use o CLAUDE.md para contexto estável, não para comportamento específico.** Padrões de arquitetura, convenções de código, comandos de build. Essas coisas mudam devagar. Comportamento específico de feature deve estar em testes, não em instruções em linguagem natural.
+**Use o `CLAUDE.md` para contexto estável, não para comportamento específico.** Padrões de arquitetura, convenções de código, comandos de build. Essas coisas mudam devagar. Comportamento específico de feature deve estar em testes, não em instruções em linguagem natural.
 
 **Trate testes como a documentação principal.** Um teste bem escrito comunica intenção melhor que um comentário e melhor que uma spec. Ele também não envelhece da mesma forma.
 
