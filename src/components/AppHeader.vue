@@ -12,7 +12,7 @@ const { isDark, toggle } = useTheme()
       <nav class="nav" aria-label="Navegação principal">
         <RouterLink to="/#projetos" class="nav-link">projetos</RouterLink>
         <RouterLink to="/#trajetoria" class="nav-link">trajetória</RouterLink>
-        <RouterLink to="/blog" class="nav-link">blog</RouterLink>
+        <RouterLink to="/blog/" class="nav-link">blog</RouterLink>
       </nav>
       <button
         class="theme-toggle"

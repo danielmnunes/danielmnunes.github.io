@@ -19,13 +19,13 @@ const recentPosts = computed(() =>
     <div class="container">
       <div class="section-header">
         <h2>Últimos artigos</h2>
-        <RouterLink to="/blog" class="section-link">Ver todos os artigos →</RouterLink>
+        <RouterLink to="/blog/" class="section-link">Ver todos os artigos →</RouterLink>
       </div>
 
       <ul class="post-list">
         <li v-for="post in recentPosts" :key="post.slug" class="post-card">
           <h3>
-            <RouterLink :to="`/blog/${post.slug}`" class="post-title-link">
+            <RouterLink :to="`/blog/${post.slug}/`" class="post-title-link">
               {{ post.title }}
             </RouterLink>
           </h3>

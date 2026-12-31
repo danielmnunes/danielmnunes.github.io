@@ -27,7 +27,7 @@ const items = computed(() =>
       <ul v-else class="post-list">
         <li v-for="post in items" :key="post.slug" class="post-card">
           <h2>
-            <RouterLink :to="`/blog/${post.slug}`" class="post-title-link">
+            <RouterLink :to="`/blog/${post.slug}/`" class="post-title-link">
               {{ post.title }}
             </RouterLink>
           </h2>

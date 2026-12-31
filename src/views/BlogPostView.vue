@@ -43,7 +43,7 @@ watchEffect(async () => {
   <section class="blog-post">
     <div class="container">
       <p class="back-link">
-        <RouterLink to="/blog">← Voltar para o blog</RouterLink>
+        <RouterLink to="/blog/">← Voltar para o blog</RouterLink>
       </p>
 
       <template v-if="post">
@@ -66,7 +66,7 @@ watchEffect(async () => {
           >
             <RouterLink
               v-if="adjacent.prev"
-              :to="`/blog/${adjacent.prev.slug}`"
+              :to="`/blog/${adjacent.prev.slug}/`"
               class="post-nav-link prev"
             >
               <span class="post-nav-label">← Post anterior</span>
@@ -75,7 +75,7 @@ watchEffect(async () => {
 
             <RouterLink
               v-if="adjacent.next"
-              :to="`/blog/${adjacent.next.slug}`"
+              :to="`/blog/${adjacent.next.slug}/`"
               class="post-nav-link next"
             >
               <span class="post-nav-label">Próximo post →</span>

@@ -14,7 +14,7 @@ import { RouterLink } from 'vue-router'
         AI-Native (LLMs, agentes, MCP e skills) para produtos reais.
       </p>
       <div class="actions">
-        <RouterLink to="/blog" class="btn btn-primary">Ler artigos</RouterLink>
+        <RouterLink to="/blog/" class="btn btn-primary">Ler artigos</RouterLink>
         <a href="/cv.pdf" download class="btn btn-secondary">
           <svg
             xmlns="http://www.w3.org/2000/svg"
