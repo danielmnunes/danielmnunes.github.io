@@ -10,6 +10,7 @@ import { renderOgImage } from './build/og-image'
 
 const SITE_URL = 'https://danielmnunes.github.io'
 const SITE_NAME = 'Daniel Magalhães Nunes'
+const PERSON_ID = `${SITE_URL}/#person`
 const BLOG_TITLE = `Blog — ${SITE_NAME}`
 const BLOG_DESCRIPTION =
   'Artigos e notas técnicas sobre engenharia de software backend, Java moderno, Go, sistemas distribuídos e Engenharia AI-Native.'
@@ -120,6 +121,68 @@ function replaceTag(html: string, pattern: RegExp, replacement: string): string 
   return pattern.test(html) ? html.replace(pattern, () => replacement) : html
 }
 
+function serializeJsonLd(data: Record<string, unknown>): string {
+  return JSON.stringify(data).replace(/</g, '\\u003c')
+}
+
+function injectJsonLd(html: string, data: Record<string, unknown>): string {
+  const scriptTag = `<script type="application/ld+json">${serializeJsonLd(data)}</script>`
+  return replaceTag(html, /<\/head>/i, `    ${scriptTag}\n  </head>`)
+}
+
+function buildHomeJsonLd(): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'ProfilePage',
+    url: `${SITE_URL}/`,
+    mainEntity: {
+      '@type': 'Person',
+      '@id': PERSON_ID,
+      name: SITE_NAME,
+      url: `${SITE_URL}/`,
+      jobTitle: 'Engenheiro de Software',
+      worksFor: {
+        '@type': 'Organization',
+        name: 'Globo',
+      },
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'Fortaleza',
+        addressRegion: 'CE',
+        addressCountry: 'BR',
+      },
+      sameAs: ['https://github.com/danielmnunes', 'https://www.linkedin.com/in/danielmnunes1'],
+    },
+  }
+}
+
+function buildPostJsonLd(
+  post: StaticPost,
+  description: string,
+  canonical: string,
+  imageUrl: string,
+): Record<string, unknown> {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: post.title,
+    description,
+    datePublished: post.date,
+    inLanguage: 'pt-BR',
+    image: imageUrl,
+    mainEntityOfPage: {
+      '@type': 'WebPage',
+      '@id': canonical,
+    },
+    author: {
+      '@type': 'Person',
+      '@id': PERSON_ID,
+      name: SITE_NAME,
+      url: `${SITE_URL}/`,
+    },
+  }
+}
+
 function injectPageMeta(
   template: string,
   meta: {
@@ -130,6 +193,7 @@ function injectPageMeta(
     publishedTime?: string
     image?: { url: string; alt: string }
     stylesheets?: string[]
+    jsonLd?: Record<string, unknown>
     bodyHtml: string
   },
 ): string {
@@ -197,6 +261,10 @@ function injectPageMeta(
       '</head>',
       `    <meta property="article:published_time" content="${escapeHtml(meta.publishedTime)}">\n  </head>`,
     )
+  }
+
+  if (meta.jsonLd) {
+    out = injectJsonLd(out, meta.jsonLd)
   }
 
   out = replaceTag(
@@ -269,11 +337,11 @@ function staticSeoAndRoutes(): PluginOption {
 
       // Home pré-renderizada em /index.html
       const homeHtml = await render('/')
-      writeFileSync(
-        indexPath,
+      const homePage = injectJsonLd(
         replaceTag(template, /<div\s+id="app"><\/div>/i, `<div id="app">${homeHtml}</div>`),
-        'utf-8',
+        buildHomeJsonLd(),
       )
+      writeFileSync(indexPath, homePage, 'utf-8')
 
       // Imagens de compartilhamento (og:image): uma padrão e uma por artigo
       const ogDir = resolve(dist, 'og')
@@ -321,16 +389,19 @@ function staticSeoAndRoutes(): PluginOption {
         mkdirSync(postDir, { recursive: true })
         const postBody = await render(postPath(post.slug))
         const description = post.description || `${post.title} — artigo de ${SITE_NAME}.`
+        const canonical = `${SITE_URL}${postPath(post.slug)}`
+        const imageUrl = `${SITE_URL}/og/${post.slug}.png`
         writeFileSync(
           resolve(postDir, 'index.html'),
           injectPageMeta(template, {
             title: `${post.title} — ${SITE_NAME}`,
             description,
-            canonical: `${SITE_URL}${postPath(post.slug)}`,
+            canonical,
             ogType: 'article',
             publishedTime: post.date,
-            image: { url: `${SITE_URL}/og/${post.slug}.png`, alt: post.title },
+            image: { url: imageUrl, alt: post.title },
             stylesheets: cssByView.get('BlogPostView'),
+            jsonLd: buildPostJsonLd(post, description, canonical, imageUrl),
             bodyHtml: postBody,
           }),
           'utf-8',

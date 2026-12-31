@@ -8,6 +8,24 @@ import { RouterLink } from 'vue-router'
       <p class="greeting">Olá, eu sou</p>
       <h1>Daniel Magalhães Nunes</h1>
       <p class="role">Engenheiro de Software · Backend &amp; AI-Native</p>
+      <p class="location">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" />
+          <circle cx="12" cy="10" r="3" />
+        </svg>
+        Fortaleza, CE
+      </p>
       <p class="bio">
         Engenheiro de Software com 6+ anos construindo sistemas distribuídos e APIs de alta escala
         — atualmente na Globo. Trabalho com Java, Go, Python e TypeScript levando Engenharia
@@ -122,8 +140,19 @@ h1 {
   font-size: clamp(1.05rem, 2.3vw, 1.35rem);
   color: var(--link);
   font-weight: 500;
-  margin-bottom: 1.35rem;
+  margin-bottom: 0.5rem;
   letter-spacing: -0.25px;
+}
+
+.location {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  color: var(--fg);
+  opacity: 0.65;
+  margin-bottom: 1.35rem;
 }
 
 .bio {
