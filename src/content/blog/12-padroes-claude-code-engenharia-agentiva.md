@@ -170,7 +170,7 @@ antes de fazer o merge.
 
 ## Padrão 8: Configure o `CLAUDE.md` como código
 
-O `CLAUDE.md` não é documentação. É configuração. Trate-o como tal.
+O [`CLAUDE.md`](/blog/as-4-linhas-que-todo-claude-md-precisa/) não é documentação. É configuração. Trate-o como tal.
 
 Revise quando algo der errado. Pode: quando o Claude deixar de seguir uma regra, o arquivo provavelmente está muito longo ou a regra está mal escrita.
 
