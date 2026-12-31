@@ -1,11 +1,13 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { fileURLToPath, URL } from 'node:url'
+import { fileURLToPath, pathToFileURL, URL } from 'node:url'
 
-import { defineConfig, type PluginOption } from 'vite'
+import { build, defineConfig, type PluginOption } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
 import MarkdownIt from 'markdown-it'
+
+import { renderOgImage } from './build/og-image'
 
 const SITE_URL = 'https://danielmnunes.github.io'
 const SITE_NAME = 'Daniel Magalhães Nunes'
@@ -113,7 +115,8 @@ function loadStaticPosts(blogDir: string): StaticPost[] {
 }
 
 function replaceTag(html: string, pattern: RegExp, replacement: string): string {
-  return pattern.test(html) ? html.replace(pattern, replacement) : html
+  // Função em vez de string: evita que `$&`, `$'` etc. no conteúdo sejam interpretados.
+  return pattern.test(html) ? html.replace(pattern, () => replacement) : html
 }
 
 function injectPageMeta(
@@ -124,6 +127,7 @@ function injectPageMeta(
     canonical: string
     ogType: 'website' | 'article'
     publishedTime?: string
+    image?: { url: string; alt: string }
     bodyHtml: string
   },
 ): string {
@@ -164,6 +168,21 @@ function injectPageMeta(
     `<meta property="og:url" content="${safeUrl}">`,
   )
 
+  if (meta.image) {
+    const imageUrl = escapeHtml(meta.image.url)
+    const imageAlt = escapeHtml(meta.image.alt)
+    out = replaceTag(
+      out,
+      /<meta\s+property="og:image"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:image" content="${imageUrl}">`,
+    )
+    out = replaceTag(
+      out,
+      /<meta\s+property="og:image:alt"\s+content="[^"]*"\s*\/?>/i,
+      `<meta property="og:image:alt" content="${imageAlt}">`,
+    )
+  }
+
   if (meta.publishedTime) {
     out = out.replace(
       '</head>',
@@ -185,11 +204,29 @@ function toRfc822(dateIso: string): string {
   return Number.isNaN(parsed.getTime()) ? new Date().toUTCString() : parsed.toUTCString()
 }
 
+/** Gera um bundle SSR temporário e devolve o HTML da home. */
+async function prerenderHome(): Promise<string> {
+  const outDir = resolve(__dirname, 'node_modules/.tmp/ssr')
+
+  await build({
+    configFile: false,
+    root: __dirname,
+    logLevel: 'warn',
+    plugins: [vue()],
+    resolve: { alias: { '@': resolve(__dirname, 'src') } },
+    build: { ssr: 'src/entry-server.ts', outDir, emptyOutDir: true },
+  })
+
+  const entry = pathToFileURL(resolve(outDir, 'entry-server.js')).href
+  const { renderHome } = (await import(entry)) as { renderHome: () => Promise<string> }
+  return renderHome()
+}
+
 function staticSeoAndRoutes(): PluginOption {
   return {
     name: 'static-seo-and-routes',
     apply: 'build',
-    closeBundle() {
+    async closeBundle() {
       const dist = resolve(__dirname, 'dist')
       const indexPath = resolve(dist, 'index.html')
       if (!existsSync(indexPath)) return
@@ -199,8 +236,39 @@ function staticSeoAndRoutes(): PluginOption {
       const md = new MarkdownIt({ html: false, linkify: true, typographer: true })
       md.linkify.set({ fuzzyLink: false })
 
-      // Fallback SPA 404.html for unknown routes
+      // Fallback SPA 404.html for unknown routes (copiado antes de preencher a home)
       copyFileSync(indexPath, resolve(dist, '404.html'))
+
+      // Home pré-renderizada em /index.html
+      const homeHtml = await prerenderHome()
+      writeFileSync(
+        indexPath,
+        replaceTag(template, /<div\s+id="app"><\/div>/i, `<div id="app">${homeHtml}</div>`),
+        'utf-8',
+      )
+
+      // Imagens de compartilhamento (og:image): uma padrão e uma por artigo
+      const ogDir = resolve(dist, 'og')
+      mkdirSync(ogDir, { recursive: true })
+      writeFileSync(
+        resolve(ogDir, 'default.png'),
+        await renderOgImage({
+          eyebrow: '{dn.}',
+          title: SITE_NAME,
+          subtitle: 'Engenheiro de Software · Backend & AI-Native',
+          footer: 'Java · Go · Python · TypeScript · MCP & Agentes',
+        }),
+      )
+      for (const post of posts) {
+        writeFileSync(
+          resolve(ogDir, `${post.slug}.png`),
+          await renderOgImage({
+            eyebrow: '{dn.} blog',
+            title: post.title,
+            footer: `${SITE_NAME} · danielmnunes.github.io`,
+          }),
+        )
+      }
 
       // Static /blog/index.html (HTTP 200)
       const blogDir = resolve(dist, 'blog')
@@ -239,6 +307,7 @@ function staticSeoAndRoutes(): PluginOption {
             canonical: `${SITE_URL}/blog/${post.slug}`,
             ogType: 'article',
             publishedTime: post.date,
+            image: { url: `${SITE_URL}/og/${post.slug}.png`, alt: post.title },
             bodyHtml: postBody,
           }),
           'utf-8',

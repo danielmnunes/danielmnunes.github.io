@@ -21,6 +21,8 @@
     "vue-router": "^5.0.7"
   },
   "devDependencies": {
+    "@fontsource/ubuntu": "^5",
+    "@resvg/resvg-js": "^2.6.2",
     "@tsconfig/node24": "^24.0.4",
     "@types/markdown-it": "^14.1.2",
     "@types/node": "^24.12.2",
@@ -35,6 +37,7 @@
     "npm-run-all2": "^8.0.4",
     "oxfmt": "^0.45.0",
     "oxlint": "~1.60.0",
+    "satori": "^0.67.2",
     "typescript": "~6.0.0",
     "vite": "^8.0.8",
     "vite-plugin-vue-devtools": "^8.1.1",
