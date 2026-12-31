@@ -99,7 +99,7 @@ tags: [tag1, tag2]
 Markdown body…
 ```
 
-- Slug = filename without `.md` → `/blog/<slug>`
+- Slug = filename without `.md` → `/blog/<slug>/`
 - Files named `slug.<locale>.md` (e.g. `hello-world.en.md`) are **ignored** until content i18n exists
 - Dates are formatted with `timeZone: 'UTC'` so calendar dates do not shift in negative offsets
 

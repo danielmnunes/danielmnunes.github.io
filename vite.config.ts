@@ -15,6 +15,11 @@ const BLOG_TITLE = `Blog — ${SITE_NAME}`
 const BLOG_DESCRIPTION =
   'Artigos e notas técnicas sobre engenharia de software backend, Java moderno, Go, sistemas distribuídos e Engenharia AI-Native.'
 
+// O GitHub Pages responde 301 de /blog e /blog/<slug> para a versão com barra final
+// (são diretórios com index.html). Toda URL pública de página usa a forma com barra.
+const BLOG_PATH = '/blog/'
+const postPath = (slug: string) => `${BLOG_PATH}${slug}/`
+
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/
 const LOCALE_VARIANT_RE = /\.(pt|en)$/
 const LEADING_H1_RE = /^\s*#\s+[^\r\n]+\r?\n+/
@@ -276,7 +281,7 @@ function staticSeoAndRoutes(): PluginOption {
       const listHtml = posts
         .map(
           (post) =>
-            `<li><article><h2><a href="/blog/${escapeHtml(post.slug)}">${escapeHtml(post.title)}</a></h2><time datetime="${escapeHtml(post.date)}">${escapeHtml(post.date)}</time>${post.description ? `<p>${escapeHtml(post.description)}</p>` : ''}</article></li>`,
+            `<li><article><h2><a href="${escapeHtml(postPath(post.slug))}">${escapeHtml(post.title)}</a></h2><time datetime="${escapeHtml(post.date)}">${escapeHtml(post.date)}</time>${post.description ? `<p>${escapeHtml(post.description)}</p>` : ''}</article></li>`,
         )
         .join('\n')
       const blogBody = `<main><section><h1>Blog</h1><p>${escapeHtml(BLOG_DESCRIPTION)}</p><ul>${listHtml}</ul></section></main>`
@@ -285,7 +290,7 @@ function staticSeoAndRoutes(): PluginOption {
         injectPageMeta(template, {
           title: BLOG_TITLE,
           description: BLOG_DESCRIPTION,
-          canonical: `${SITE_URL}/blog`,
+          canonical: `${SITE_URL}${BLOG_PATH}`,
           ogType: 'website',
           bodyHtml: blogBody,
         }),
@@ -304,7 +309,7 @@ function staticSeoAndRoutes(): PluginOption {
           injectPageMeta(template, {
             title: `${post.title} — ${SITE_NAME}`,
             description,
-            canonical: `${SITE_URL}/blog/${post.slug}`,
+            canonical: `${SITE_URL}${postPath(post.slug)}`,
             ogType: 'article',
             publishedTime: post.date,
             image: { url: `${SITE_URL}/og/${post.slug}.png`, alt: post.title },
@@ -318,9 +323,9 @@ function staticSeoAndRoutes(): PluginOption {
       const latestDate = posts[0]?.date ?? new Date().toISOString().slice(0, 10)
       const urlEntries = [
         { loc: `${SITE_URL}/`, lastmod: latestDate },
-        { loc: `${SITE_URL}/blog`, lastmod: latestDate },
+        { loc: `${SITE_URL}${BLOG_PATH}`, lastmod: latestDate },
         ...posts.map((post) => ({
-          loc: `${SITE_URL}/blog/${post.slug}`,
+          loc: `${SITE_URL}${postPath(post.slug)}`,
           lastmod: post.date,
         })),
       ]
@@ -343,14 +348,16 @@ ${urlEntries
       // rss.xml (RSS 2.0)
       const rssItems = posts
         .map((post) => {
-          const link = `${SITE_URL}/blog/${post.slug}`
+          const link = `${SITE_URL}${postPath(post.slug)}`
+          // O guid mantém a URL antiga (sem barra) para leitores de feed não duplicarem itens.
+          const guid = `${SITE_URL}/blog/${post.slug}`
           const categories = post.tags
             .map((tag) => `      <category>${escapeXml(tag)}</category>`)
             .join('\n')
           return `    <item>
       <title>${escapeXml(post.title)}</title>
       <link>${escapeXml(link)}</link>
-      <guid isPermaLink="true">${escapeXml(link)}</guid>
+      <guid isPermaLink="false">${escapeXml(guid)}</guid>
       <pubDate>${escapeXml(toRfc822(post.date))}</pubDate>
       <description>${escapeXml(post.description)}</description>${categories ? `\n${categories}` : ''}
     </item>`
@@ -361,7 +368,7 @@ ${urlEntries
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
     <title>${escapeXml(BLOG_TITLE)}</title>
-    <link>${escapeXml(`${SITE_URL}/blog`)}</link>
+    <link>${escapeXml(`${SITE_URL}${BLOG_PATH}`)}</link>
     <description>${escapeXml(BLOG_DESCRIPTION)}</description>
     <language>pt-BR</language>
     <lastBuildDate>${escapeXml(toRfc822(latestDate))}</lastBuildDate>
