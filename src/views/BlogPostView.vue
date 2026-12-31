@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { computed, ref, watchEffect } from 'vue'
+import { computed, shallowRef, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 import { usePosts } from '@/composables/usePosts'
 import { formatPostDate } from '@/utils/formatPostDate'
-import { renderMarkdown } from '@/utils/markdown'
+import { renderMarkdown, renderMarkdownPlain } from '@/utils/markdown'
 
 const props = defineProps<{ slug: string }>()
 
@@ -11,32 +11,38 @@ const SITE_NAME = 'Daniel Magalhães Nunes'
 
 const { getPost, getAdjacentPosts } = usePosts()
 
+const post = computed(() => getPost(props.slug))
 const adjacent = computed(() => getAdjacentPosts(props.slug))
 
-const post = ref(getPost(props.slug))
-const html = ref('')
-const loading = ref(false)
+// O texto sai sempre do render síncrono (igual ao HTML pré-renderizado); a versão com destaque
+// do Shiki só substitui quando chega e se ainda for do post atual.
+const plainHtml = computed(() => (post.value ? renderMarkdownPlain(post.value.body) : ''))
+const highlighted = shallowRef<{ slug: string; html: string } | null>(null)
+const html = computed(() =>
+  highlighted.value?.slug === props.slug ? highlighted.value.html : plainHtml.value,
+)
 
-watchEffect(() => {
-  const current = getPost(props.slug)
-  document.title = current
-    ? `${current.title} — ${SITE_NAME}`
-    : `Post não encontrado — ${SITE_NAME}`
-})
+if (!import.meta.env.SSR) {
+  watch(
+    () => props.slug,
+    async (slug) => {
+      const current = getPost(slug)
+      document.title = current
+        ? `${current.title} — ${SITE_NAME}`
+        : `Post não encontrado — ${SITE_NAME}`
 
-watchEffect(async () => {
-  post.value = getPost(props.slug)
-  html.value = ''
-
-  if (!post.value) return
-
-  loading.value = true
-  try {
-    html.value = await renderMarkdown(post.value.body)
-  } finally {
-    loading.value = false
-  }
-})
+      if (!current) return
+      try {
+        const result = await renderMarkdown(current.body)
+        if (props.slug === slug) highlighted.value = { slug, html: result }
+      } catch (error) {
+        // Sem destaque de código o post continua legível com o render simples.
+        console.warn('Falha ao carregar o destaque de código (Shiki):', error)
+      }
+    },
+    { immediate: true },
+  )
+}
 </script>
 
 <template>
@@ -49,40 +55,43 @@ watchEffect(async () => {
       <template v-if="post">
         <header class="post-header">
           <h1>{{ post.title }}</h1>
-          <time :datetime="post.date">{{ formatPostDate(post.date) }}</time>
+          <p class="post-meta">
+            <time :datetime="post.date">{{ formatPostDate(post.date) }}</time>
+            <span aria-hidden="true"> · </span>
+            <span class="author">
+              por <RouterLink to="/" rel="author">{{ SITE_NAME }}</RouterLink>
+            </span>
+          </p>
           <ul v-if="post.tags.length" class="tags" aria-label="Tags">
             <li v-for="tag in post.tags" :key="tag" class="tag">#{{ tag }}</li>
           </ul>
         </header>
 
-        <p v-if="loading" class="loading">Carregando…</p>
-        <template v-else>
-          <article class="post-content" lang="pt-BR" v-html="html"></article>
+        <article class="post-content" lang="pt-BR" v-html="html"></article>
 
-          <nav
-            v-if="adjacent.prev || adjacent.next"
-            class="post-nav"
-            aria-label="Navegação entre posts"
+        <nav
+          v-if="adjacent.prev || adjacent.next"
+          class="post-nav"
+          aria-label="Navegação entre posts"
+        >
+          <RouterLink
+            v-if="adjacent.prev"
+            :to="`/blog/${adjacent.prev.slug}/`"
+            class="post-nav-link prev"
           >
-            <RouterLink
-              v-if="adjacent.prev"
-              :to="`/blog/${adjacent.prev.slug}/`"
-              class="post-nav-link prev"
-            >
-              <span class="post-nav-label">← Post anterior</span>
-              <span class="post-nav-title">{{ adjacent.prev.title }}</span>
-            </RouterLink>
+            <span class="post-nav-label">← Post anterior</span>
+            <span class="post-nav-title">{{ adjacent.prev.title }}</span>
+          </RouterLink>
 
-            <RouterLink
-              v-if="adjacent.next"
-              :to="`/blog/${adjacent.next.slug}/`"
-              class="post-nav-link next"
-            >
-              <span class="post-nav-label">Próximo post →</span>
-              <span class="post-nav-title">{{ adjacent.next.title }}</span>
-            </RouterLink>
-          </nav>
-        </template>
+          <RouterLink
+            v-if="adjacent.next"
+            :to="`/blog/${adjacent.next.slug}/`"
+            class="post-nav-link next"
+          >
+            <span class="post-nav-label">Próximo post →</span>
+            <span class="post-nav-title">{{ adjacent.next.title }}</span>
+          </RouterLink>
+        </nav>
       </template>
 
       <div v-else class="not-found">
@@ -119,8 +128,7 @@ watchEffect(async () => {
   line-height: 1.15;
 }
 
-.post-header time {
-  display: block;
+.post-meta {
   font-family: var(--font-mono);
   font-size: 0.85rem;
   opacity: 0.6;
@@ -141,11 +149,6 @@ watchEffect(async () => {
   border-radius: 4px;
   background-color: var(--alt-bg);
   opacity: 0.85;
-}
-
-.loading {
-  opacity: 0.6;
-  font-family: var(--font-mono);
 }
 
 .not-found h1 {
