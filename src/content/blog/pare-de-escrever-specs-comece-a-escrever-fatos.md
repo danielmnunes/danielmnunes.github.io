@@ -50,7 +50,7 @@ Isso não é uma crítica ao SDD. É uma observação sobre o que persiste.
 
 O debate SDD vs. iteração está enquadrado errado. A distinção útil não é entre escrever specs ou não escrever specs. É entre artefatos declarativos e artefatos executáveis.
 
-**Artefatos declarativos** descrevem a intenção em linguagem natural. Specs, PRDs, `CLAUDE.md`, design docs. São excelentes para comunicar contexto e intenção. Envelhecem quando os modelos mudam ou quando os requisitos evoluem.
+**Artefatos declarativos** descrevem a intenção em linguagem natural. Specs, PRDs, [`CLAUDE.md`](/blog/as-4-linhas-que-todo-claude-md-precisa/), design docs. São excelentes para comunicar contexto e intenção. Envelhecem quando os modelos mudam ou quando os requisitos evoluem.
 
 **Artefatos executáveis** verificam comportamento de forma determinística. Testes unitários, testes de integração, contratos de API, schemas de banco. Não têm ambiguidade. Passam ou falham. Sobrevivem a mudanças de modelo porque não dependem de interpretação.
 

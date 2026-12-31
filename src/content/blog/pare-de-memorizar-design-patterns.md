@@ -39,7 +39,7 @@ Use padrões criacionais quando a lógica de criação de objetos vaza para o c�
 
 | Padrão | Use quando... |
 |--------|---------------|
-| **Factory Method** | Subclasses devem decidir qual objeto criar |
+| **[Factory Method](/blog/factory-method-java-moderno/)** | Subclasses devem decidir qual objeto criar |
 | **Abstract Factory** | Precisa criar famílias de objetos relacionados |
 | **Builder** | Criação envolve muitas etapas ou configurações opcionais |
 | **Prototype** | Clonar um objeto existente é mais simples do que criar do zero |
