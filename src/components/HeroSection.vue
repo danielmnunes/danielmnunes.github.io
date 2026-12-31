@@ -55,7 +55,7 @@ import { RouterLink } from 'vue-router'
           GitHub
         </a>
         <a
-          href="https://www.linkedin.com/in/daniel-nunes-dev"
+          href="https://www.linkedin.com/in/danielmnunes1"
           class="btn btn-link"
           target="_blank"
           rel="noopener noreferrer"

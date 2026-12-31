@@ -33,6 +33,6 @@ function formatDate(date: string): string {
 
 ## Próximos passos
 
-Tenho algumas ideias na fila: notas sobre arquitetura de agentes, padrões de integração com LLMs em backends Java/Go, e debugging de pipelines de inferência. Se quiser acompanhar, basta voltar aqui de tempos em tempos — ou me mandar uma mensagem no [LinkedIn](https://www.linkedin.com/in/daniel-nunes-dev).
+Tenho algumas ideias na fila: notas sobre arquitetura de agentes, padrões de integração com LLMs em backends Java/Go, e debugging de pipelines de inferência. Se quiser acompanhar, basta voltar aqui de tempos em tempos — ou me mandar uma mensagem no [LinkedIn](https://www.linkedin.com/in/danielmnunes1).
 
 > O importante não é publicar muito, é publicar o que vale a pena ler.
