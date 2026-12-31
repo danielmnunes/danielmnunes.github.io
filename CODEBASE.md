@@ -112,7 +112,7 @@ Pipeline:
 4. Posts sem `title` ou `date` são ignorados
 5. Ordenação: data decrescente
 6. `getAdjacentPosts` alimenta a navegação prev/next na view do post
-7. `BlogPostView` chama `renderMarkdown` (markdown-it + Shiki async)
+7. `BlogPostView` mostra `renderMarkdownPlain` (markdown-it síncrono, código sem destaque) e troca pelo resultado de `renderMarkdown` (Shiki, carregado sob demanda) quando ele chega. Se o Shiki falhar, o texto simples fica.
 
 **Frontmatter esperado:**
 
@@ -145,7 +145,8 @@ Linguagens Shiki suportadas: `ts`, `js`, `vue`, `bash`, `json`, `md`, `java`, `g
 
 Tudo acontece no `vite build` (plugin `static-seo-and-routes` em `vite.config.ts`):
 
-- **Home:** `src/entry-server.ts` é compilado em um bundle SSR temporário e o HTML vai para `dist/index.html`. No navegador, `main.ts` remonta a app sobre ele. Código usado pela home não pode acessar `window`, `document` ou `localStorage` sem checar `import.meta.env.SSR`.
+- **Home, `/blog/` e posts:** `src/entry-server.ts` é compilado em um bundle SSR temporário e renderiza `/`, `/blog/` e cada `/blog/<slug>/` em `dist/…/index.html` (com o CSS da view lazy já no `<head>`). No navegador, `main.ts` remonta a app sobre ele. Código usado nessas rotas não pode acessar `window`, `document` ou `localStorage` sem checar `import.meta.env.SSR`.
+- **URLs:** páginas são diretórios, então o Pages responde 301 para a forma com barra final; canonical, `og:url`, sitemap, RSS e links usam sempre `/blog/` e `/blog/<slug>/`. O `guid` do RSS mantém a URL antiga sem barra (`isPermaLink="false"`) para os leitores não duplicarem itens.
 - **`og:image`:** `build/og-image.ts` gera `dist/og/default.png` e `dist/og/<slug>.png` (1200×630) para cada artigo. A home e o índice do blog usam a imagem padrão. O fundo é `build/og-background.jpg` (arte sem texto, gerada com Nano Banana); o texto ocupa só os 660px da esquerda para não cobrir o grafo. A fonte vem de `@fontsource/ubuntu` **5.x**: a 6 só traz WOFF2, que o satori não lê.
 
 ---

@@ -2,10 +2,9 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFi
 import { resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL, URL } from 'node:url'
 
-import { build, defineConfig, type PluginOption } from 'vite'
+import { build, defineConfig, type PluginOption, type Rolldown } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import vueDevTools from 'vite-plugin-vue-devtools'
-import MarkdownIt from 'markdown-it'
 
 import { renderOgImage } from './build/og-image'
 
@@ -22,7 +21,6 @@ const postPath = (slug: string) => `${BLOG_PATH}${slug}/`
 
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/
 const LOCALE_VARIANT_RE = /\.(pt|en)$/
-const LEADING_H1_RE = /^\s*#\s+[^\r\n]+\r?\n+/
 
 interface StaticPost {
   slug: string
@@ -30,7 +28,6 @@ interface StaticPost {
   date: string
   description: string
   tags: string[]
-  body: string
 }
 
 function escapeHtml(value: string): string {
@@ -112,7 +109,6 @@ function loadStaticPosts(blogDir: string): StaticPost[] {
         date: parsed.date,
         description: parsed.description ?? '',
         tags: parsed.tags ?? [],
-        body: parsed.body.replace(LEADING_H1_RE, ''),
       }
     })
     .filter((post): post is StaticPost => post !== null)
@@ -133,6 +129,7 @@ function injectPageMeta(
     ogType: 'website' | 'article'
     publishedTime?: string
     image?: { url: string; alt: string }
+    stylesheets?: string[]
     bodyHtml: string
   },
 ): string {
@@ -188,6 +185,13 @@ function injectPageMeta(
     )
   }
 
+  for (const href of meta.stylesheets ?? []) {
+    out = out.replace(
+      '</head>',
+      `    <link rel="stylesheet" crossorigin href="${escapeHtml(href)}">\n  </head>`,
+    )
+  }
+
   if (meta.publishedTime) {
     out = out.replace(
       '</head>',
@@ -209,8 +213,8 @@ function toRfc822(dateIso: string): string {
   return Number.isNaN(parsed.getTime()) ? new Date().toUTCString() : parsed.toUTCString()
 }
 
-/** Gera um bundle SSR temporário e devolve o HTML da home. */
-async function prerenderHome(): Promise<string> {
+/** Gera um bundle SSR temporário e devolve a função que renderiza uma rota em HTML. */
+async function createPrerenderer(): Promise<(url: string) => Promise<string>> {
   const outDir = resolve(__dirname, 'node_modules/.tmp/ssr')
 
   await build({
@@ -223,14 +227,31 @@ async function prerenderHome(): Promise<string> {
   })
 
   const entry = pathToFileURL(resolve(outDir, 'entry-server.js')).href
-  const { renderHome } = (await import(entry)) as { renderHome: () => Promise<string> }
-  return renderHome()
+  const { render } = (await import(entry)) as { render: (url: string) => Promise<string> }
+  return render
+}
+
+/** CSS de cada view carregada sob demanda (ex.: `BlogPostView` → `/assets/BlogPostView-x.css`). */
+function collectViewCss(bundle: Rolldown.OutputBundle): Map<string, string[]> {
+  const cssByView = new Map<string, string[]>()
+  for (const chunk of Object.values(bundle)) {
+    if (chunk.type !== 'chunk' || !chunk.facadeModuleId) continue
+    const view = chunk.facadeModuleId.match(/\/src\/views\/(\w+)\.vue$/)?.[1]
+    const css = chunk.viteMetadata?.importedCss
+    if (view && css?.size) cssByView.set(view, [...css].map((file) => `/${file}`))
+  }
+  return cssByView
 }
 
 function staticSeoAndRoutes(): PluginOption {
+  let cssByView = new Map<string, string[]>()
+
   return {
     name: 'static-seo-and-routes',
     apply: 'build',
+    writeBundle(_options, bundle) {
+      cssByView = collectViewCss(bundle)
+    },
     async closeBundle() {
       const dist = resolve(__dirname, 'dist')
       const indexPath = resolve(dist, 'index.html')
@@ -238,14 +259,16 @@ function staticSeoAndRoutes(): PluginOption {
 
       const template = readFileSync(indexPath, 'utf-8')
       const posts = loadStaticPosts(resolve(__dirname, 'src/content/blog'))
-      const md = new MarkdownIt({ html: false, linkify: true, typographer: true })
-      md.linkify.set({ fuzzyLink: false })
 
       // Fallback SPA 404.html for unknown routes (copiado antes de preencher a home)
       copyFileSync(indexPath, resolve(dist, '404.html'))
 
+      // Home, /blog/ e posts pré-renderizados pelo SSR do Vue: o HTML estático é o mesmo que a
+      // app monta no navegador (cabeçalho, navegação, autor, links entre posts).
+      const render = await createPrerenderer()
+
       // Home pré-renderizada em /index.html
-      const homeHtml = await prerenderHome()
+      const homeHtml = await render('/')
       writeFileSync(
         indexPath,
         replaceTag(template, /<div\s+id="app"><\/div>/i, `<div id="app">${homeHtml}</div>`),
@@ -278,13 +301,7 @@ function staticSeoAndRoutes(): PluginOption {
       // Static /blog/index.html (HTTP 200)
       const blogDir = resolve(dist, 'blog')
       mkdirSync(blogDir, { recursive: true })
-      const listHtml = posts
-        .map(
-          (post) =>
-            `<li><article><h2><a href="${escapeHtml(postPath(post.slug))}">${escapeHtml(post.title)}</a></h2><time datetime="${escapeHtml(post.date)}">${escapeHtml(post.date)}</time>${post.description ? `<p>${escapeHtml(post.description)}</p>` : ''}</article></li>`,
-        )
-        .join('\n')
-      const blogBody = `<main><section><h1>Blog</h1><p>${escapeHtml(BLOG_DESCRIPTION)}</p><ul>${listHtml}</ul></section></main>`
+      const blogBody = await render(BLOG_PATH)
       writeFileSync(
         resolve(blogDir, 'index.html'),
         injectPageMeta(template, {
@@ -292,6 +309,7 @@ function staticSeoAndRoutes(): PluginOption {
           description: BLOG_DESCRIPTION,
           canonical: `${SITE_URL}${BLOG_PATH}`,
           ogType: 'website',
+          stylesheets: cssByView.get('BlogIndexView'),
           bodyHtml: blogBody,
         }),
         'utf-8',
@@ -301,8 +319,7 @@ function staticSeoAndRoutes(): PluginOption {
       for (const post of posts) {
         const postDir = resolve(blogDir, post.slug)
         mkdirSync(postDir, { recursive: true })
-        const rendered = md.render(post.body)
-        const postBody = `<main><article><header><h1>${escapeHtml(post.title)}</h1><time datetime="${escapeHtml(post.date)}">${escapeHtml(post.date)}</time></header>${rendered}</article></main>`
+        const postBody = await render(postPath(post.slug))
         const description = post.description || `${post.title} — artigo de ${SITE_NAME}.`
         writeFileSync(
           resolve(postDir, 'index.html'),
@@ -313,6 +330,7 @@ function staticSeoAndRoutes(): PluginOption {
             ogType: 'article',
             publishedTime: post.date,
             image: { url: `${SITE_URL}/og/${post.slug}.png`, alt: post.title },
+            stylesheets: cssByView.get('BlogPostView'),
             bodyHtml: postBody,
           }),
           'utf-8',
