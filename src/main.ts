@@ -2,4 +2,7 @@ import { createApp } from 'vue'
 import App from './App.vue'
 import { router } from './router'
 
-createApp(App).use(router).mount('#app')
+const app = createApp(App).use(router)
+
+// Monta só com a rota resolvida, para o HTML pré-renderizado não piscar vazio.
+router.isReady().then(() => app.mount('#app'))

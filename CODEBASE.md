@@ -141,6 +141,15 @@ Linguagens Shiki suportadas: `ts`, `js`, `vue`, `bash`, `json`, `md`, `java`, `g
 
 ---
 
+## Pré-render e imagens de compartilhamento
+
+Tudo acontece no `vite build` (plugin `static-seo-and-routes` em `vite.config.ts`):
+
+- **Home:** `src/entry-server.ts` é compilado em um bundle SSR temporário e o HTML vai para `dist/index.html`. No navegador, `main.ts` remonta a app sobre ele. Código usado pela home não pode acessar `window`, `document` ou `localStorage` sem checar `import.meta.env.SSR`.
+- **`og:image`:** `build/og-image.ts` gera `dist/og/default.png` e `dist/og/<slug>.png` (1200×630) para cada artigo. A home e o índice do blog usam a imagem padrão. O fundo é `build/og-background.jpg` (arte sem texto, gerada com Nano Banana); o texto ocupa só os 660px da esquerda para não cobrir o grafo. A fonte vem de `@fontsource/ubuntu` **5.x**: a 6 só traz WOFF2, que o satori não lê.
+
+---
+
 ## Deploy
 
 Workflow `.github/workflows/deploy.yml`:
